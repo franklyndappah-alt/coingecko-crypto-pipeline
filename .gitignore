@@ -1,0 +1,6 @@
+.env
+venv/
+.ipynb_checkpoints/
+logs/
+.pytest_cache/
+*.pyc
