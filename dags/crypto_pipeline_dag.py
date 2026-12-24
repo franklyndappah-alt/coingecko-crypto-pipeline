@@ -1,7 +1,22 @@
+import os
 from datetime import timedelta
 
 import pendulum
+from airflow.providers.smtp.notifications.smtp import SmtpNotifier
 from airflow.sdk import dag, task
+
+ALERT_TO = os.environ.get("ALERT_EMAIL_TO")
+
+# Email sent when a task fails for good (after its retries are used up).
+# If ALERT_EMAIL_TO isn't set, no callback is attached and the DAG still works.
+failure_email = (
+    SmtpNotifier(
+        to=ALERT_TO,
+        subject="[crypto-pipeline] Task {{ ti.task_id }} failed",
+    )
+    if ALERT_TO
+    else None
+)
 
 
 @dag(
@@ -10,7 +25,11 @@ from airflow.sdk import dag, task
     start_date=pendulum.datetime(2026, 12, 1, tz="UTC"),
     catchup=False,
     max_active_runs=1,
-    default_args={"retries": 3, "retry_delay": timedelta(minutes=5)},
+    default_args={
+        "retries": 3,
+        "retry_delay": timedelta(minutes=5),
+        "on_failure_callback": failure_email,
+    },
     tags=["crypto", "coingecko"],
 )
 def crypto_prices_hourly():
